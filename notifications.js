@@ -3,6 +3,7 @@ import {
   auth, db, doc, getDoc, updateDoc, collection, addDoc, onSnapshot, query, orderBy, where, getDocs, serverTimestamp, writeBatch, limit
 } from "./firebase-config.js";
 import { appState } from "./state.js";
+import { ring, majBadgeApp, estLu, addLuLocal, toastFx, reglagesFx } from "./notif-fx.js";
 
 let unsubscribeNotifs = null;
 let notifsCle = null;
@@ -97,7 +98,7 @@ function renderPanel() {
     return;
   }
   listEl.innerHTML = visibles.map(n => `
-    <div class="notif-item${n.lu ? "" : " non-lu"}${n.cible ? " notif-item-cliquable" : ""}${n.type === "info" ? " notif-item-info" : ""}"
+    <div class="notif-item${estLu(n) ? "" : " non-lu"}${n.cible ? " notif-item-cliquable" : ""}${n.type === "info" ? " notif-item-info" : ""}"
          data-notif-id="${n.id}"
          ${n.cible ? `data-cible="${n.cible}"` : ""}
          ${n.factureNumero ? `data-facture-numero="${n.factureNumero}"` : ""}>
@@ -114,9 +115,10 @@ function renderPanel() {
 function updateBadge() {
   const badge = document.getElementById("notifBadge");
   if (!badge) return;
-  const nonLus = notifsCache.filter(n => !n.lu && typeActif(n.type)).length;
+  const nonLus = notifsCache.filter(n => !estLu(n) && typeActif(n.type)).length;
   if (nonLus > 0) { badge.textContent = nonLus > 9 ? "9+" : String(nonLus); badge.hidden = false; }
   else { badge.hidden = true; }
+  majBadgeApp(nonLus);
 }
 
 function notifierSysteme(n) {
@@ -173,7 +175,7 @@ export function initNotifications() {
     updateBadge();
     resolverAuteurs();
     if (!premierChargement) {
-      snap.docChanges().forEach(c => { if (c.type === "added") notifierSysteme({ id: c.doc.id, ...c.doc.data() }); });
+      let sonner = false; snap.docChanges().forEach(c => { if (c.type === "added") { const dn = c.doc.data(); notifierSysteme({ id: c.doc.id, ...dn }); if (dn.auteurId !== uid && typeActif(dn.type) && !c.doc.metadata.hasPendingWrites) sonner = true; } }); if (sonner) ring();
     }
     premierChargement = false;
   }, (err) => console.warn("Notifications :", err.message));
@@ -210,7 +212,8 @@ async function resolverAuteurs() {
 }
 
 export async function marquerToutLu() {
-  const nonLus = notifsCache.filter(n => !n.lu);
+  const nonLus = notifsCache.filter(n => !estLu(n));
+  if (nonLus.length) { addLuLocal(nonLus.map(n => n.id)); updateBadge(); renderPanel(); }
   if (nonLus.length === 0) return;
   try {
     const batch = writeBatch(db);
@@ -218,12 +221,14 @@ export async function marquerToutLu() {
     await batch.commit();
   } catch (err) {
     console.warn("Marquage tout lu echoue :", err.message, nonLus.map(n => n.id));
+    toastFx("Lu enregistré sur cet appareil seulement : " + err.message);
   }
 }
 
 export async function marquerUneLu(id) {
   const notif = notifsCache.find(n => n.id === id);
-  if (!notif || notif.lu) return;
+  if (!notif || estLu(notif)) return;
+  addLuLocal([id]); updateBadge(); renderPanel();
   try {
     await updateDoc(doc(db, "establishments", appState.establishmentId, "notifications", id), { lu: true });
   } catch (err) {
@@ -261,7 +266,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (filtresBtn && filtresPanel) filtresBtn.addEventListener("click", () => {
     filtresPanel.hidden = !filtresPanel.hidden;
-    if (!filtresPanel.hidden) renderFiltres();
+    if (!filtresPanel.hidden) { renderFiltres(); reglagesFx(filtresPanel); }
   });
   if (filtresListe) filtresListe.addEventListener("change", (e) => {
     const input = e.target.closest('input[data-type]');
