@@ -2102,3 +2102,15 @@ details[open] > summary .facture-fleche{transform:rotate(180deg)}
 /* === GUIDE-INSTALL : bouton Installer masqué pendant le guide === */
 body.gd-actif #install-fab{display:none !important}
 /* === FIN GUIDE-INSTALL === */
+
+/* == PATCH-AFFICHAGE v1 == */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html .app-header{padding-top:calc(12px + var(--sat))}
+html .bottom-nav{box-sizing:border-box;height:calc(58px + var(--sab));padding-bottom:var(--sab)}
+html .auth-gate{top:calc(64px + var(--sat));bottom:calc(58px + var(--sab))}
+html .install-fab{top:calc(64px + var(--sat))}
+html .main-content{margin-bottom:var(--sab)}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}
+@media(min-width:900px){html .main-content{max-width:1100px;margin-left:auto;margin-right:auto}}
+

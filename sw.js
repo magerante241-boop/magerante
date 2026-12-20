@@ -1,4 +1,4 @@
-const CACHE_NAME = "magerante-v238"; // ⚠️ à incrémenter à CHAQUE nouvelle livraison
+const CACHE_NAME = "magerante-v239"; // ⚠️ à incrémenter à CHAQUE nouvelle livraison
 const CORE_ASSETS = [
   "./guide-widget.js",
   "./notif-fx.js",
